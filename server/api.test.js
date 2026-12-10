@@ -39,4 +39,24 @@ describe("backend API contracts", () => {
     const response = await request(app).get("/api/not-a-real-route").expect(404);
     expect(response.body).toEqual({ error: "API route not found" });
   });
+
+  it("accepts attachment-sized JSON requests before authentication", async () => {
+    const response = await request(app)
+      .post("/api/inbox/send")
+      .send({
+        accountId: "account-1",
+        attachments: [{
+          data: "a".repeat(900_000),
+          filename: "screenshot.png",
+          size: 675_000,
+          type: "image/png",
+        }],
+        bodyText: "Attached is the screenshot.",
+        subject: "Screenshot",
+        to: "person@example.com",
+      })
+      .expect(401);
+
+    expect(response.body).toEqual({ error: "Authentication required" });
+  });
 });

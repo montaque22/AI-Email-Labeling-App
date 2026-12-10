@@ -26,7 +26,15 @@ describe("responsive helper scroll lock", () => {
   });
 
   it("locks page scrolling on mobile", () => {
-    stubMatchMedia(true);
+    stubMatchMedia({ narrowViewport: true });
+    render(<HelperScrollLock />);
+
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+  });
+
+  it("keeps mobile layout on a coarse-pointer phone in landscape", () => {
+    stubMatchMedia({ coarsePointer: true, narrowViewport: false });
     render(<HelperScrollLock />);
 
     expect(document.body.style.overflow).toBe("hidden");
@@ -34,11 +42,14 @@ describe("responsive helper scroll lock", () => {
   });
 });
 
-function stubMatchMedia(matches: boolean) {
-  vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
+function stubMatchMedia(options: { coarsePointer?: boolean; narrowViewport?: boolean } | boolean) {
+  const { coarsePointer = false, narrowViewport = false } = typeof options === "boolean"
+    ? { narrowViewport: options }
+    : options;
+  vi.stubGlobal("matchMedia", vi.fn().mockImplementation((query: string) => ({
     addEventListener: vi.fn(),
-    matches,
-    media: "(max-width: 767px)",
+    matches: query.includes("pointer: coarse") ? coarsePointer : narrowViewport,
+    media: query,
     removeEventListener: vi.fn(),
-  }));
+  })));
 }

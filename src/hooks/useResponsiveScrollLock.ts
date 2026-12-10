@@ -1,17 +1,23 @@
 import { useEffect, useState } from "react";
 
 const MOBILE_VIEWPORT_QUERY = "(max-width: 767px)";
+const MOBILE_DEVICE_QUERY = "(hover: none) and (pointer: coarse)";
 
 export function useIsMobileViewport() {
   const [isMobile, setIsMobile] = useState(() => matchesMobileViewport());
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const mediaQuery = window.matchMedia(MOBILE_VIEWPORT_QUERY);
-    const updateViewport = () => setIsMobile(mediaQuery.matches);
+    const viewportQuery = window.matchMedia(MOBILE_VIEWPORT_QUERY);
+    const deviceQuery = window.matchMedia(MOBILE_DEVICE_QUERY);
+    const updateViewport = () => setIsMobile(viewportQuery.matches || deviceQuery.matches);
     updateViewport();
-    mediaQuery.addEventListener("change", updateViewport);
-    return () => mediaQuery.removeEventListener("change", updateViewport);
+    viewportQuery.addEventListener("change", updateViewport);
+    deviceQuery.addEventListener("change", updateViewport);
+    return () => {
+      viewportQuery.removeEventListener("change", updateViewport);
+      deviceQuery.removeEventListener("change", updateViewport);
+    };
   }, []);
 
   return isMobile;
@@ -38,5 +44,5 @@ export function useBodyScrollLock(shouldLock: boolean) {
 function matchesMobileViewport() {
   return typeof window !== "undefined"
     && typeof window.matchMedia === "function"
-    && window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+    && (window.matchMedia(MOBILE_VIEWPORT_QUERY).matches || window.matchMedia(MOBILE_DEVICE_QUERY).matches);
 }

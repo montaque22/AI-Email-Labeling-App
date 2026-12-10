@@ -457,14 +457,47 @@ select,
   color: #52525b;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
   .emailable-email-html {
+    width: 100%;
     font-size: 16px;
     line-height: 1.45;
   }
 
+  .emailable-email-html *,
+  .emailable-email-html *::before,
+  .emailable-email-html *::after {
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .emailable-email-html table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+  }
+
   .emailable-email-html [width],
   .emailable-email-html [style*="width"] {
+    width: auto !important;
     max-width: 100% !important;
+  }
+
+  .emailable-email-html table[width],
+  .emailable-email-html table[style*="width"] {
+    width: 100% !important;
+  }
+
+  .emailable-email-html [style*="min-width"] {
+    min-width: 0 !important;
+  }
+
+  .emailable-email-html td,
+  .emailable-email-html th,
+  .emailable-email-html div,
+  .emailable-email-html p,
+  .emailable-email-html span {
+    white-space: normal !important;
+    word-break: break-word !important;
   }
 }

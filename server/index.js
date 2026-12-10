@@ -41,6 +41,7 @@ const app = express();
 const port = resolveServerPort(process.env.PORT);
 const configuredAppBasePath = resolveConfiguredAppBasePath();
 const authHandler = toNodeHandler(auth);
+const MAX_COMPOSE_JSON_REQUEST_SIZE = "50mb";
 
 function resolveServerPort(value) {
   const portNumber = value === undefined || value === "" ? 3000 : Number(value);
@@ -149,6 +150,13 @@ app.get("/api/local-development-session", async (req, res) => {
 });
 
 app.all("/api/auth/*splat", authHandler);
+// Compose requests carry attachments as base64 JSON, so the normal 100 KB parser
+// ceiling is too small even for an ordinary screenshot. Keep the larger boundary
+// scoped to compose/draft routes; all other APIs retain Express's safer default.
+app.use(
+  ["/api/inbox/compose", "/api/inbox/send", /^\/api\/inbox\/drafts\/[^/]+$/],
+  express.json({ limit: MAX_COMPOSE_JSON_REQUEST_SIZE }),
+);
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {

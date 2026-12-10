@@ -3148,6 +3148,7 @@ function InboxPage({
         accounts={accounts}
         contextMessages={[message]}
         emailContext={messageDetail}
+        forceMobileLayout={isMobileViewport}
         inboxMode={inboxMode}
         key={`email-work-${getInboxMessageKey(message)}`}
         labels={labels}
@@ -4275,7 +4276,7 @@ function InboxPage({
           category={attentionCategory}
           data={attentionDashboard}
           headerAction={<InboxViewToggle className="w-full justify-stretch sm:w-auto" onChange={(view) => { setSelectedMessage(null); setMessageDetail(null); setInboxView(view); }} value={inboxView} />}
-          detailPanel={selectedMessage ? (
+          detailPanel={selectedMessage && !isMobileViewport ? (
             <InboxMessageModal
               detail={messageDetail}
               error={detailError}
@@ -4643,7 +4644,7 @@ function InboxPage({
 
       {selectedMessage && !ruleEditorMessage ? (
         <>
-          <div className="md:hidden">
+          <div className={isMobileViewport ? "block" : "hidden"}>
             <InboxMessagePushView
               detail={messageDetail}
               error={detailError}
@@ -4676,7 +4677,7 @@ function InboxPage({
               workPane={renderEmailWorkPane(selectedMessage)}
             />
           </div>
-          <div className={cn("hidden md:block", inboxView === "dashboard" && "md:hidden")}>
+          <div className={cn(isMobileViewport ? "hidden" : "block", inboxView === "dashboard" && "md:hidden")}>
             <InboxMessageModal
               detail={messageDetail}
               error={detailError}
@@ -4745,7 +4746,7 @@ function InboxPage({
 
       {isComposeOpen ? (
         <>
-          <div className="md:hidden">
+          <div className={isMobileViewport ? "block" : "hidden"}>
             <InboxComposeModal
               key={`mobile-compose-${composeRevision}`}
               activeTools={activeAiTools}
@@ -4764,7 +4765,7 @@ function InboxPage({
               variant="push"
             />
           </div>
-          <div className="hidden md:block">
+          <div className={isMobileViewport ? "hidden" : "block"}>
             <InboxComposeModal
               key={`desktop-compose-${composeRevision}`}
               activeTools={activeAiTools}
@@ -4819,6 +4820,7 @@ function InboxAiHelperPanel({
   accounts,
   contextMessages,
   emailContext = null,
+  forceMobileLayout = false,
   inboxMode,
   labels,
   onClose,
@@ -4837,6 +4839,7 @@ function InboxAiHelperPanel({
   accounts: EmailAccount[];
   contextMessages: InboxMessage[];
   emailContext?: InboxMessageDetail | null;
+  forceMobileLayout?: boolean;
   inboxMode: InboxMode;
   labels: Label[];
   onClose?: () => void;
@@ -5626,11 +5629,13 @@ function InboxAiHelperPanel({
       "inbox-ai-helper relative flex min-h-0 flex-col border-white/70 bg-white/95 backdrop-blur-2xl",
       variant === "floating"
         ? "fixed inset-0 z-[120] h-[100dvh] w-screen rounded-none border-0 shadow-2xl shadow-slate-900/20 md:inset-x-auto md:bottom-24 md:right-5 md:top-20 md:h-auto md:w-[420px] md:max-w-[calc(100vw-2.5rem)] md:rounded-2xl md:border md:bg-white/70"
-        : "work-mode-mobile-shell fixed inset-0 z-[70] w-screen bg-[#f7f7f7] md:static md:z-auto md:h-full md:max-h-full md:min-h-0 md:w-full md:overflow-hidden md:bg-white/45",
+        : forceMobileLayout
+          ? "work-mode-mobile-shell fixed inset-0 z-[70] h-[var(--work-mode-visual-height,100dvh)] w-screen bg-[#f7f7f7]"
+          : "work-mode-mobile-shell fixed inset-0 z-[70] w-screen bg-[#f7f7f7] md:static md:z-auto md:h-full md:max-h-full md:min-h-0 md:w-full md:overflow-hidden md:bg-white/45",
     )} data-state={isClosing ? "closing" : "open"} data-work-mode-panel={variant === "workspace" ? "" : undefined} style={variant === "workspace" && visualViewportHeight ? { "--work-mode-visual-height": `${visualViewportHeight}px` } as CSSProperties : undefined} tabIndex={variant === "workspace" ? -1 : undefined}>
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/70 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          {variant === "workspace" && onExitWorkMode ? <Button aria-label="Back to email" className="-ml-2 md:hidden" onClick={onExitWorkMode} size="icon" type="button" variant="ghost"><ChevronLeft className="h-5 w-5" /></Button> : null}
+          {variant === "workspace" && onExitWorkMode ? <Button aria-label="Back to email" className={cn("-ml-2", !forceMobileLayout && "md:hidden")} onClick={onExitWorkMode} size="icon" type="button" variant="ghost"><ChevronLeft className="h-5 w-5" /></Button> : null}
           {variant === "workspace" ? <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 sm:flex"><Sparkles className="h-5 w-5" /></span> : null}
           <div className="min-w-0">
             <p className="text-sm font-semibold text-zinc-950">{variant === "workspace" ? "AI Assistant" : "AI Helper"}</p>
@@ -5652,7 +5657,7 @@ function InboxAiHelperPanel({
             </details>
           ) : null}
           <AiHelperSessionResetButton disabled={isThinking} onReset={resetAgentSession} />
-          {variant === "workspace" && onCloseWorkspace ? <Button aria-label="Close email" className="md:hidden" onClick={onCloseWorkspace} size="icon" type="button" variant="ghost"><X className="h-5 w-5" /></Button> : null}
+          {variant === "workspace" && onCloseWorkspace ? <Button aria-label="Close email" className={cn(!forceMobileLayout && "md:hidden")} onClick={onCloseWorkspace} size="icon" type="button" variant="ghost"><X className="h-5 w-5" /></Button> : null}
           {variant === "floating" ? <Button aria-label="Close AI helper" onClick={closeWithAnimation} size="icon" type="button" variant="ghost"><X className="h-4 w-4" /></Button> : null}
         </div>
       </div>
@@ -6617,7 +6622,7 @@ function InboxMessagePushView({
   const [linkAction, setLinkAction] = useState<EmailLinkAction | null>(null);
 
   return (
-    <section aria-label="Email reader" aria-modal="true" className="fixed inset-0 z-50 flex flex-col bg-[#f7f7f7] text-zinc-950 md:hidden" role="dialog">
+    <section aria-label="Email reader" aria-modal="true" className="fixed inset-0 z-50 flex flex-col bg-[#f7f7f7] text-zinc-950" role="dialog">
       {mode === "read" ? <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white/70 px-2 backdrop-blur-xl">
         <Button aria-label="Back to inbox" onClick={onClose} size="icon" type="button" variant="ghost">
           <ChevronLeft className="h-5 w-5" />
