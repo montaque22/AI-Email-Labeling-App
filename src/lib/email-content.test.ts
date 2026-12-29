@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { htmlToEmailText, looksLikeMarkdownEmail, plainTextToEmailHtml } from "./email-content";
+import { htmlToEmailText, looksLikeMarkdownEmail, plainTextToEmailHtml, responsiveEmailImageWidth } from "./email-content";
 
 describe("email content helpers", () => {
+  it("fits fixed-width images to their cell while preserving smaller logos and fluid images", () => {
+    expect(responsiveEmailImageWidth("", "500")).toBe("min(100%, 500px)");
+    expect(responsiveEmailImageWidth("203px", "500")).toBe("min(100%, 203px)");
+    expect(responsiveEmailImageWidth("60%", "500")).toBeNull();
+    expect(responsiveEmailImageWidth("", null)).toBeNull();
+  });
+
   it("creates safe email HTML from plain text", () => {
     expect(plainTextToEmailHtml("Hello <team>\nNext line")).toBe("<p>Hello &lt;team&gt;<br>Next line</p>");
   });

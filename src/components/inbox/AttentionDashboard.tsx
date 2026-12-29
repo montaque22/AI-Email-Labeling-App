@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Gem, Inbox, Layers3, Loader2, SearchCheck, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, Gem, Inbox, Layers3, Loader2, SearchCheck, Sparkles } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
@@ -31,6 +31,8 @@ export function AttentionDashboard({
   const [attentionFilter, setAttentionFilter] = useState<"all" | "quick-wins" | "commitments">("all");
   const [cleanupView, setCleanupView] = useState<"likely-clutter" | "needs-review">("likely-clutter");
   const [listWidthRatio, setListWidthRatio] = useState(0.3);
+  const [cardsCollapsed, setCardsCollapsed] = useState(false);
+  const toggleLabel = cardsCollapsed ? "Show inbox categories" : "Hide inbox categories";
   const workModeLayoutRef = useRef<HTMLDivElement>(null);
 
   const categoryMessages = category === "cleanup" && cleanupView === "needs-review"
@@ -136,9 +138,28 @@ export function AttentionDashboard({
 
   return (
     <section className="attention-dashboard-shell grid gap-5" aria-label="Attention Dashboard">
-      <InboxPageHeader action={headerAction} />
+      <InboxPageHeader action={
+        <div className="flex items-center gap-2">
+          {headerAction}
+          <Button
+            aria-controls="inbox-categories"
+            aria-expanded={!cardsCollapsed}
+            aria-label={toggleLabel}
+            className="inbox-category-toggle shrink-0 rounded-full border-white/80 bg-white/65 text-zinc-600 shadow-sm hover:bg-white"
+            onClick={() => setCardsCollapsed((collapsed) => !collapsed)}
+            size="icon"
+            title={toggleLabel}
+            type="button"
+            variant="outline"
+          >
+            {cardsCollapsed ? <ChevronDown className="size-5" /> : <ChevronUp className="size-5" />}
+          </Button>
+        </div>
+      } />
 
-      <AttentionCategoryCards category={category} counts={data?.counts} isLoading={showInitialLoading} onSelect={onSelectCategory} />
+      <div id="inbox-categories" data-collapsed={cardsCollapsed}>
+        <AttentionCategoryCards category={category} counts={data?.counts} isLoading={showInitialLoading} onSelect={onSelectCategory} />
+      </div>
 
       <div
         className="attention-work-mode-layout min-w-0"
@@ -149,7 +170,7 @@ export function AttentionDashboard({
         } as CSSProperties}
       >
         <Card className="attention-work-mode-list min-w-0 overflow-visible bg-white/60">
-          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 border-b border-white/70">
+          <CardHeader className="attention-list-header shrink-0 flex-row items-start justify-between gap-3 space-y-0 border-b border-white/70">
             <div>
               <div className="flex items-center gap-2"><CardTitle>{card?.label}</CardTitle><Badge>{data?.counts[category] ?? 0} emails</Badge></div>
               <CardDescription className="mt-1">{card?.description}</CardDescription>

@@ -14,6 +14,7 @@ import {
   countUnreadEmailIndexEntries,
   deleteEmailIndexEntries,
   getEmailIndexLabelCounts,
+  getLocalFixtureMessage,
   listEmailAutomationResultsForMessage,
   listEmailIndexEntriesByLabel,
   listEmailIndexEntries,
@@ -124,7 +125,7 @@ export function registerInboxRoutes(app) {
         return;
       }
 
-      const message = await getInboxMessage(req.user.id, input.query);
+      const message = await getInboxMessage(req.user, input.query);
       res.json({ message });
     } catch (error) {
       handleProviderError(res, error);
@@ -623,7 +624,8 @@ function windowlessTimeout(callback, delay) {
   timer.unref?.();
 }
 
-async function getInboxMessage(userId, query) {
+async function getInboxMessage(user, query) {
+  const userId = user.id;
   const accounts = await getInboxAccounts(userId, [query.accountId]);
   const account = accounts[0];
 
@@ -631,6 +633,14 @@ async function getInboxMessage(userId, query) {
     const error = new Error("Email account not found");
     error.status = 404;
     throw error;
+  }
+
+  // Only loopback development sessions can open offline test messages.
+  if (user.localDevelopment && account.metadata?.fixture === true) {
+    const fixture = await getLocalFixtureMessage(userId, query);
+    if (fixture) {
+      return attachSingleMessageMetadata(userId, { ...fixture, bodyHtml: sanitizeEmailHtml(fixture.bodyHtml) });
+    }
   }
 
   if (account.provider === "gmail") {

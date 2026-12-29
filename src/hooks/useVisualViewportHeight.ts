@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
-export function useVisualViewportHeight() {
-  const [height, setHeight] = useState<number | null>(() => getVisualViewportHeight());
+export function useVisualViewportHeight(enabled = true) {
+  const [height, setHeight] = useState<number | null>(() => enabled ? getVisualViewportHeight() : null);
 
   useEffect(() => {
+    if (!enabled) return;
     const viewport = window.visualViewport;
     const update = () => setHeight(getVisualViewportHeight());
     update();
@@ -17,9 +18,9 @@ export function useVisualViewportHeight() {
       window.removeEventListener("orientationchange", update);
       window.removeEventListener("resize", update);
     };
-  }, []);
+  }, [enabled]);
 
-  return height;
+  return enabled ? height : null;
 }
 
 function getVisualViewportHeight() {

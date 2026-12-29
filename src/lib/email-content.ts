@@ -1,3 +1,10 @@
+// A fixed image width can force the whole table wider even before the image loads.
+export function responsiveEmailImageWidth(inlineWidth: string, attribute: string | null) {
+  const width = inlineWidth || attribute?.trim();
+  if (!width || !/^\d+(?:\.\d+)?(?:px)?$/i.test(width)) return null;
+  return `min(100%, ${Number.parseFloat(width)}px)`;
+}
+
 export function plainTextToEmailHtml(text: string) {
   const normalized = text.replace(/\r\n/g, "\n");
   if (!normalized.trim()) {

@@ -212,56 +212,263 @@ select,
   animation: inbox-ai-helper-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
-@media (min-width: 768px) {
-  .attention-dashboard-shell:has(.attention-work-mode-layout[data-has-detail="true"]) {
-    grid-template-rows: auto;
-    max-height: calc(100dvh - 8rem);
-  }
+.inbox-category-toggle {
+  display: none;
+}
 
-  .attention-work-mode-layout {
-    z-index: 10;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-  }
+/* Only the desktop dashboard owns the viewport. Let the header and any
+   account warnings take their natural height before allocating the panes. */
+main:has(> .inbox-dashboard-desktop) {
+  height: calc(100dvh - 4rem);
+  min-height: 0;
+  padding-bottom: 1rem;
+  overflow: clip;
+}
 
-  .attention-work-mode-layout[data-has-detail="true"] {
-    position: sticky;
-    top: 4rem;
-    max-height: calc(100dvh - 4rem);
-    display: grid;
-    height: 100%;
-    grid-template-columns:
-      minmax(300px, calc(var(--attention-list-width, 30%) - 6px))
-      12px
-      minmax(0, 1fr);
-    align-items: stretch;
-  }
+.inbox-dashboard-desktop {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  min-height: 0;
+}
 
-  .attention-work-mode-list {
-    display: flex;
-    height: auto;
-    max-height: 100%;
-    min-height: 0;
-    flex-direction: column;
-    overflow: hidden;
+.inbox-dashboard-desktop .inbox-category-toggle {
+  display: inline-flex;
+}
+
+.inbox-dashboard-desktop .attention-dashboard-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.inbox-dashboard-desktop #inbox-categories[data-collapsed="true"] {
+  display: none;
+}
+
+.inbox-dashboard-desktop .attention-work-mode-layout {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 100% 0px minmax(0, 1fr);
+}
+
+.attention-work-mode-layout[data-has-detail="true"] {
+  grid-template-columns: max(min(300px, 48%), calc(var(--attention-list-width, 30%) - 6px)) 12px minmax(0, 1fr);
+}
+
+.inbox-dashboard-desktop .attention-work-mode-list {
+  min-height: 0;
+}
+
+.inbox-dashboard-desktop .attention-work-mode-list-content {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.attention-work-mode-detail {
+  container: reader / inline-size;
+}
+
+.attention-work-mode-detail .work-mode-conversation {
+  mask-image: linear-gradient(black calc(100% - 1rem), transparent);
+}
+
+.attention-work-mode-detail .work-mode-composer {
+  /* Leave the Send button clear of the floating inbox actions. */
+  padding-right: 4.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .attention-work-mode-layout[data-has-detail="true"]:not(:has(.is-resizing)) {
+    transition: grid-template-columns 260ms ease-out;
   }
 
   .attention-work-mode-detail {
-    height: 100%;
-    max-height: 100%;
-    overflow: hidden;
+    animation: reader-enter 260ms ease-out;
   }
-  .attention-work-mode-layout[data-has-detail="true"]
-  .attention-work-mode-list-content {
-    overflow-y: auto;
+}
+
+@keyframes reader-enter {
+  from { opacity: 0; translate: 1.5rem 0; }
+}
+
+/* Narrow readers need a separate line for the actions. */
+@container reader (max-width: 52rem) {
+  .email-reader-card {
+    padding: 0.5rem;
   }
 
-  .attention-work-mode-list-content {
-    min-height: 0;
-    flex: 1;
-    overscroll-behavior-y: contain;
-    scrollbar-gutter: stable;
+  .email-reader-toolbar {
+    flex-direction: column;
+    padding: 0.5rem 0.75rem;
+    gap: 0.375rem;
+  }
+
+  .email-reader-toolbar > div {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+  }
+
+  .email-reader-toolbar > div:first-child > * {
+    margin-top: 0;
+  }
+
+  .email-reader-toolbar > div:first-child > div {
+    flex-shrink: 0;
+  }
+
+  .email-reader-toolbar > div:last-child {
+    flex-wrap: wrap;
+  }
+
+  .email-reader-toolbar :is(button, select) {
+    height: 2rem;
+  }
+
+  .email-reader-toolbar > div:last-child button {
+    width: 2rem;
+  }
+
+  .email-reader-toolbar select {
+    min-width: 0;
+    width: 10rem;
+    padding-inline: 0.5rem;
+  }
+
+  .email-reader-content {
+    padding-inline: 0.625rem;
+  }
+}
+
+.attention-work-mode-detail .work-mode-mobile-shell {
+  container: work-chat / size;
+  position: relative;
+}
+
+.attention-work-mode-detail .chat-header details > div {
+  max-width: calc(100cqw - 4rem);
+  max-height: min(16rem, 100cqh - 5rem);
+}
+
+@container work-chat (max-width: 30rem) {
+  .chat-header button > span {
+    display: none;
+  }
+
+  .chat-header {
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+
+  .work-mode-composer textarea {
+    field-sizing: fixed;
+  }
+}
+
+@container work-chat (max-width: 21rem) {
+  .chat-header > div:first-child > span,
+  .chat-header p:last-child {
+    display: none;
+  }
+
+  .chat-header p:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .work-mode-conversation {
+    padding-inline: 0.5rem;
+  }
+}
+
+@container work-chat (max-height: 18rem) {
+  .chat-header > div:first-child > span,
+  .chat-header p:last-child,
+  .chat-jump-to-latest span { display: none; }
+
+  .chat-jump-to-latest {
+    inset: auto 0.5rem 4.75rem auto;
+    translate: none;
+    padding: 0.375rem;
+  }
+
+  .chat-jump-to-latest svg { display: block; }
+  .work-mode-conversation { padding-block: 0.25rem 1rem; }
+  .work-mode-composer textarea { field-sizing: fixed; }
+}
+
+@media (max-width: 1150px) {
+  .app-shell:has(.inbox-dashboard-desktop) {
+    & > aside { display: none; }
+    & > div { padding-left: 0; }
+    & .navigation-drawer { display: block; }
+    & header button[aria-label="Open menu"] { display: inline-flex; }
+  }
+}
+
+@media (max-height: 850px), (max-width: 1350px) {
+  main:has(> .inbox-dashboard-desktop) {
+    padding: 0.75rem 1rem;
+  }
+
+  .inbox-dashboard-desktop {
+    gap: 0.75rem;
+
+    & .attention-dashboard-shell { gap: 0.75rem; }
+    & .attention-list-header { padding-block: 0.625rem; }
+    & .category-card { padding: 0.75rem; min-height: 0; }
+    & .category-card > div { display: flex; gap: 0.75rem; }
+    & .category-copy { margin-top: 0; }
+    & .category-count { position: static; font-size: 1.25rem; }
+    & .category-card > div > svg { display: none; }
+    & .category-description { margin-top: 0; }
+    & .email-reader-toolbar { padding-block: 0.5rem; }
+    & .work-mode-composer { padding-block: 0.5rem; }
+  }
+}
+
+@media (max-height: 750px), (max-width: 1350px) {
+  .inbox-dashboard-desktop {
+    & .category-description { display: none; }
+    & .category-card > div > span:first-child { width: 2rem; height: 2rem; }
+    & .category-card svg { width: 1.125rem; height: 1.125rem; }
+    & .category-copy > span > span:first-child { font-size: 1rem; }
+  }
+}
+
+@media (max-height: 650px) {
+  main:has(> .inbox-dashboard-desktop) {
+    padding-block: 0.375rem;
+  }
+
+  .inbox-dashboard-desktop {
+    gap: 0.375rem;
+
+    & > .inbox-refresh-warning { padding-block: 0.25rem; }
+    & .attention-dashboard-shell { gap: 0.5rem; }
+    & .attention-dashboard-shell > header p,
+    & .attention-list-header p { display: none; }
+    & .category-card { padding-block: 0.375rem; }
+    & .email-reader-card { padding: 0; }
+    & .email-reader-toolbar { padding-block: 0.25rem; gap: 0.25rem; }
+    & .email-reader-toolbar > div:last-child { gap: 0.25rem; }
+    & .email-reader-toolbar > div:last-child button { width: 1.875rem; height: 1.875rem; }
+    & .email-reader-toolbar select { min-width: 0; width: 8rem; height: 1.875rem; }
+    & .reader-mode-bar { padding-block: 0.125rem; }
+    & .reader-mode-bar button { min-height: 1.75rem; }
+    & .chat-header { padding-block: 0.25rem; }
+    & .work-mode-composer { padding-block: 0.25rem; }
+    & .work-mode-composer textarea { max-height: 3.5rem; }
   }
 }
 
@@ -374,6 +581,7 @@ select,
 }
 
 .emailable-email-html {
+  container: email-body / inline-size;
   overflow-wrap: anywhere;
   word-break: normal;
 }
@@ -393,7 +601,12 @@ select,
   height: auto !important;
 }
 
+.emailable-email-html a > img:only-child {
+  display: inline-block;
+}
+
 .emailable-email-html table {
+  /* Automatic sizing lets empty gutter cells shrink around the message. */
   width: 100% !important;
   max-width: 100% !important;
   table-layout: auto !important;
@@ -463,41 +676,50 @@ select,
     font-size: 16px;
     line-height: 1.45;
   }
+}
 
-  .emailable-email-html *,
-  .emailable-email-html *::before,
-  .emailable-email-html *::after {
+/* A desktop split pane can be narrower than a phone. Fit the HTML to
+   the actual reading area, including nested newsletter layouts. */
+@container email-body (max-width: 48rem) {
+  .emailable-email-html * {
     min-width: 0 !important;
+    max-width: 100% !important;
     overflow-wrap: anywhere !important;
   }
 
-  .emailable-email-html table {
-    width: 100% !important;
-    min-width: 0 !important;
-    table-layout: fixed !important;
-  }
-
-  .emailable-email-html [width],
-  .emailable-email-html [style*="width"] {
+  .emailable-email-html :is(div, section):is([width], [style*="width" i]) {
     width: auto !important;
-    max-width: 100% !important;
   }
 
-  .emailable-email-html table[width],
-  .emailable-email-html table[style*="width"] {
+  .emailable-email-html :is(td, th, div, p, span) {
+    white-space: normal !important;
+    word-break: normal !important;
+  }
+}
+
+@container email-body (max-width: 30rem) {
+  /* Restore common responsive layout hints after removing sender stylesheets.
+     Keep real data tables, such as totals, in their original rows. */
+  .emailable-email-html tr:has(> :is(.column, .column-top) > table) > :is(.column, .column-top) {
+    display: block !important;
     width: 100% !important;
   }
 
-  .emailable-email-html [style*="min-width"] {
-    min-width: 0 !important;
+  .emailable-email-html :is(td, th):is([width], [style*="width" i]) {
+    width: auto !important;
   }
 
-  .emailable-email-html td,
-  .emailable-email-html th,
-  .emailable-email-html div,
-  .emailable-email-html p,
-  .emailable-email-html span {
-    white-space: normal !important;
-    word-break: break-word !important;
+  .emailable-email-html :is(td, th) p {
+    font-size: max(1em, 0.875rem);
+    line-height: 1.45;
+  }
+
+  .emailable-email-html .m-center a {
+    display: inline-block;
+    padding-block: 0 !important;
+  }
+
+  .emailable-email-html :is(td, th).row:has(> table) {
+    padding-inline: min(4cqw, 1rem) !important;
   }
 }

@@ -131,6 +131,23 @@ describe("AttentionDashboard", () => {
     expect(actions?.className).toContain("@[40rem]/priority-row:justify-end");
   });
 
+  it("collapses and restores the categories without remounting the open workspace", () => {
+    renderDashboard("attention", { detailPanel: <textarea aria-label="Chat draft" /> });
+    const draft = screen.getByLabelText("Chat draft");
+    fireEvent.change(draft, { target: { value: "Check availability" } });
+
+    const toggle = screen.getByRole("button", { name: "Hide inbox categories" });
+    const categories = document.getElementById(toggle.getAttribute("aria-controls")!);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(categories?.dataset.collapsed).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show inbox categories" }));
+    expect(categories?.dataset.collapsed).toBe("false");
+    expect(screen.getByDisplayValue("Check availability")).toBe(draft);
+  });
+
   it("uses compact, independently scrolling rows beside the desktop email workspace", () => {
     const { container } = renderDashboard("attention", {
       detailPanel: <div data-testid="email-workspace">Email workspace</div>,

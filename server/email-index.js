@@ -162,6 +162,26 @@ export async function upsertEmailIndexEntry(userId, input) {
   return result.rows[0] ? mapEmailIndexRow(result.rows[0]) : null;
 }
 
+export async function getLocalFixtureMessage(userId, { accountId, emailId, mailbox }) {
+  const { rows: [row] } = await dbPool.query(
+    `select * from email_index
+     where user_id = $1 and email_account_id = $2 and email_id = $3 and mailbox = $4
+       and metadata @> '{"fixture":true}' and metadata ? 'fixtureBody'`,
+    [userId, accountId, emailId, mailbox || "INBOX"],
+  );
+  if (!row) return null;
+  return {
+    ...mapEmailIndexRow(row),
+    to: row.to_emails,
+    cc: "",
+    bcc: "",
+    bodyText: row.metadata.fixtureBody.text || "",
+    bodyHtml: row.metadata.fixtureBody.html || "",
+    attachments: [],
+    threadMessages: [],
+  };
+}
+
 export async function getEmailIndexEntryBySourceId(userId, sourceEmailId) {
   if (!dbPool || !sourceEmailId) {
     return null;

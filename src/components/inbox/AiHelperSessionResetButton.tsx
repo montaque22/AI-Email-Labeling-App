@@ -18,7 +18,7 @@ export function AiHelperSessionResetButton({ disabled = false, onReset }: AiHelp
       variant="ghost"
     >
       <RefreshCw className="h-3.5 w-3.5" />
-      New session
+      <span>New session</span>
     </Button>
   );
 }

@@ -112,7 +112,7 @@ import { useLocalDevelopmentSession } from "./hooks/useLocalDevelopmentSession";
 import { clearPwaUnreadBadge, refreshPwaUnreadBadge } from "./lib/pwa-badge";
 import { useInboxRealtimeSync, type InboxRealtimeChange } from "./hooks/useInboxRealtimeSync";
 import { getAbsoluteRuntimeUrl, getRuntimeBasePath, getRuntimeUrl } from "./lib/runtime-base";
-import { looksLikeMarkdownEmail, plainTextToEmailHtml } from "./lib/email-content";
+import { looksLikeMarkdownEmail, plainTextToEmailHtml, responsiveEmailImageWidth } from "./lib/email-content";
 import { cn } from "./lib/utils";
 import { useBodyScrollLock, useIsMobileViewport } from "./hooks/useResponsiveScrollLock";
 import { useVisualViewportHeight } from "./hooks/useVisualViewportHeight";
@@ -1655,7 +1655,7 @@ function AuthenticatedLayout({
   }
 
   return (
-    <div className="min-h-screen bg-transparent text-zinc-950">
+    <div className="app-shell min-h-screen bg-transparent text-zinc-950">
       <aside className={cn("fixed inset-y-0 left-0 hidden overflow-hidden border-r border-white/60 bg-white/55 shadow-sm backdrop-blur-2xl transition-all md:flex md:flex-col", sidebarCollapsed ? "w-20" : "w-64")}>
         <div className={cn("flex h-16 items-center border-b border-zinc-200 px-4", sidebarCollapsed ? "justify-start" : "justify-between gap-3")}>
           {!sidebarCollapsed ? (
@@ -1761,7 +1761,7 @@ function AuthenticatedLayout({
         </header>
 
         {mobileMenuOpen ? (
-          <div className="fixed inset-0 z-[45] md:hidden">
+          <div className="navigation-drawer fixed inset-0 z-[45] md:hidden">
             <button
               aria-label="Close menu"
               className="absolute inset-0 cursor-default bg-black/30 backdrop-blur-sm"
@@ -4098,7 +4098,7 @@ function InboxPage({
 
   return (
     <div
-      className="space-y-6 pt-[4.5rem] md:pt-0"
+      className={inboxView === "dashboard" && !isMobileViewport ? "inbox-dashboard-desktop" : "space-y-6 pt-[4.5rem] md:pt-0"}
       onTouchCancel={handleMobilePullEnd}
       onTouchEnd={handleMobilePullEnd}
       onTouchMove={handleMobilePullMove}
@@ -4247,7 +4247,7 @@ function InboxPage({
         selectedLabelId={selectedMessagesLabelValue}
       />}
       {accountsNeedingRefresh.length > 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-900 shadow-sm">
+        <div className="inbox-refresh-warning rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-900 shadow-sm">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p>
               {accountsNeedingRefresh.length === 1
@@ -4642,73 +4642,70 @@ function InboxPage({
         />
       ) : null}
 
-      {selectedMessage && !ruleEditorMessage ? (
-        <>
-          <div className={isMobileViewport ? "block" : "hidden"}>
-            <InboxMessagePushView
-              detail={messageDetail}
-              error={detailError}
-              isDeleting={deletingMessageKeys.includes(getInboxMessageKey(selectedMessage))}
-              isArchiving={isBulkActionRunning}
-              isLoading={isDetailLoading}
-              isLabelActionRunning={isLabelActionRunning}
-              labels={labels}
-              mode={readerMode}
-              onClose={() => {
-                setSelectedMessage(null);
-                setMessageDetail(null);
-              }}
-              onDelete={(message) => inboxView === "dashboard" ? void actOnDashboardMessage(message, "delete") : void deleteSelectedMessages([message])}
-              onNext={inboxView === "dashboard" ? () => openAdjacentDashboardMessage(1) : undefined}
-              onPrevious={inboxView === "dashboard" ? () => openAdjacentDashboardMessage(-1) : undefined}
-              onArchive={(message) => inboxView === "dashboard" ? void actOnDashboardMessage(message, "archive") : void archiveSelectedMessages([message])}
-              onCommitment={(message) => openCommitmentModal([message])}
-              onCompleteCommitment={(message) => setCommitmentConfirm({ kind: "complete", messages: [message] })}
-              onRenegeCommitment={(message) => setCommitmentConfirm({ kind: "renege", messages: [message] })}
-              onEditRule={(message) => setRuleEditorMessage(message)}
-              onModeChange={updateReaderMode}
-              onReturnInterest={(message) => void updateAttentionPreference(message, "return", "interest")}
-              onSetLabel={(message, labelId) => void setMessagesLabel([message], labelId)}
-              onReply={(detail, summary) => openReplyComposer(detail, summary)}
-              onShowReplies={(detail, summary) => showRepliesForMessage(detail, summary)}
-              onToggleFollow={(message) => void updateAttentionPreference(message, message.followed ? "unfollow" : "follow")}
-              privacyMode={privacyMode}
-              summary={selectedMessage}
-              workPane={renderEmailWorkPane(selectedMessage)}
-            />
-          </div>
-          <div className={cn(isMobileViewport ? "hidden" : "block", inboxView === "dashboard" && "md:hidden")}>
-            <InboxMessageModal
-              detail={messageDetail}
-              error={detailError}
-              isDeleting={deletingMessageKeys.includes(getInboxMessageKey(selectedMessage))}
-              isArchiving={isBulkActionRunning}
-              isLoading={isDetailLoading}
-              isLabelActionRunning={isLabelActionRunning}
-              labels={labels}
-              mode={readerMode}
-              onClose={() => {
-                setSelectedMessage(null);
-                setMessageDetail(null);
-              }}
-              onDelete={(message) => void deleteSelectedMessages([message])}
-              onArchive={(message) => void archiveSelectedMessages([message])}
-              onCommitment={(message) => openCommitmentModal([message])}
-              onCompleteCommitment={(message) => setCommitmentConfirm({ kind: "complete", messages: [message] })}
-              onRenegeCommitment={(message) => setCommitmentConfirm({ kind: "renege", messages: [message] })}
-              onEditRule={(message) => setRuleEditorMessage(message)}
-              onModeChange={updateReaderMode}
-              onReturnInterest={(message) => void updateAttentionPreference(message, "return", "interest")}
-              onSetLabel={(message, labelId) => void setMessagesLabel([message], labelId)}
-              onReply={(detail, summary) => openReplyComposer(detail, summary)}
-              onShowReplies={(detail, summary) => showRepliesForMessage(detail, summary)}
-              onToggleFollow={(message) => void updateAttentionPreference(message, message.followed ? "unfollow" : "follow")}
-              privacyMode={privacyMode}
-              summary={selectedMessage}
-              workPane={renderEmailWorkPane(selectedMessage)}
-            />
-          </div>
-        </>
+      {selectedMessage && !ruleEditorMessage && isMobileViewport ? (
+        <InboxMessagePushView
+          detail={messageDetail}
+          error={detailError}
+          isDeleting={deletingMessageKeys.includes(getInboxMessageKey(selectedMessage))}
+          isArchiving={isBulkActionRunning}
+          isLoading={isDetailLoading}
+          isLabelActionRunning={isLabelActionRunning}
+          labels={labels}
+          mode={readerMode}
+          onClose={() => {
+            setSelectedMessage(null);
+            setMessageDetail(null);
+          }}
+          onDelete={(message) => inboxView === "dashboard" ? void actOnDashboardMessage(message, "delete") : void deleteSelectedMessages([message])}
+          onNext={inboxView === "dashboard" ? () => openAdjacentDashboardMessage(1) : undefined}
+          onPrevious={inboxView === "dashboard" ? () => openAdjacentDashboardMessage(-1) : undefined}
+          onArchive={(message) => inboxView === "dashboard" ? void actOnDashboardMessage(message, "archive") : void archiveSelectedMessages([message])}
+          onCommitment={(message) => openCommitmentModal([message])}
+          onCompleteCommitment={(message) => setCommitmentConfirm({ kind: "complete", messages: [message] })}
+          onRenegeCommitment={(message) => setCommitmentConfirm({ kind: "renege", messages: [message] })}
+          onEditRule={(message) => setRuleEditorMessage(message)}
+          onModeChange={updateReaderMode}
+          onReturnInterest={(message) => void updateAttentionPreference(message, "return", "interest")}
+          onSetLabel={(message, labelId) => void setMessagesLabel([message], labelId)}
+          onReply={(detail, summary) => openReplyComposer(detail, summary)}
+          onShowReplies={(detail, summary) => showRepliesForMessage(detail, summary)}
+          onToggleFollow={(message) => void updateAttentionPreference(message, message.followed ? "unfollow" : "follow")}
+          privacyMode={privacyMode}
+          summary={selectedMessage}
+          workPane={renderEmailWorkPane(selectedMessage)}
+        />
+      ) : null}
+
+      {selectedMessage && !ruleEditorMessage && !isMobileViewport && inboxView === "all-mail" ? (
+        <InboxMessageModal
+          detail={messageDetail}
+          error={detailError}
+          isDeleting={deletingMessageKeys.includes(getInboxMessageKey(selectedMessage))}
+          isArchiving={isBulkActionRunning}
+          isLoading={isDetailLoading}
+          isLabelActionRunning={isLabelActionRunning}
+          labels={labels}
+          mode={readerMode}
+          onClose={() => {
+            setSelectedMessage(null);
+            setMessageDetail(null);
+          }}
+          onDelete={(message) => void deleteSelectedMessages([message])}
+          onArchive={(message) => void archiveSelectedMessages([message])}
+          onCommitment={(message) => openCommitmentModal([message])}
+          onCompleteCommitment={(message) => setCommitmentConfirm({ kind: "complete", messages: [message] })}
+          onRenegeCommitment={(message) => setCommitmentConfirm({ kind: "renege", messages: [message] })}
+          onEditRule={(message) => setRuleEditorMessage(message)}
+          onModeChange={updateReaderMode}
+          onReturnInterest={(message) => void updateAttentionPreference(message, "return", "interest")}
+          onSetLabel={(message, labelId) => void setMessagesLabel([message], labelId)}
+          onReply={(detail, summary) => openReplyComposer(detail, summary)}
+          onShowReplies={(detail, summary) => showRepliesForMessage(detail, summary)}
+          onToggleFollow={(message) => void updateAttentionPreference(message, message.followed ? "unfollow" : "follow")}
+          privacyMode={privacyMode}
+          summary={selectedMessage}
+          workPane={renderEmailWorkPane(selectedMessage)}
+        />
       ) : null}
 
       {ruleEditorMessage ? (
@@ -4923,10 +4920,9 @@ function InboxAiHelperPanel({
   const [isClosing, setIsClosing] = useState(false);
   const conversationRef = useRef<HTMLDivElement | null>(null);
   const executionEventsRef = useRef<AgentExecutionEvent[]>([]);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
-  const visualViewportHeight = useVisualViewportHeight();
+  const visualViewportHeight = useVisualViewportHeight(forceMobileLayout);
   const activeContext = selectedMessages.length > 0 ? selectedMessages : contextMessages;
   const selectedContextText = selectedMessages.length > 0
     ? `${selectedMessages.length} selected email${selectedMessages.length === 1 ? "" : "s"}`
@@ -4968,8 +4964,13 @@ function InboxAiHelperPanel({
   }, [agentStorage, historyStorageKey, messages]);
 
   useEffect(() => {
-    if (isNearConversationBottom) messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (isNearConversationBottom) scrollToLatestMessage();
   }, [messages, isThinking, isNearConversationBottom]);
+
+  function scrollToLatestMessage() {
+    const conversation = conversationRef.current;
+    if (conversation) conversation.scrollTop = conversation.scrollHeight;
+  }
 
   useEffect(() => () => {
     if (closeTimerRef.current) {
@@ -5633,7 +5634,7 @@ function InboxAiHelperPanel({
           ? "work-mode-mobile-shell fixed inset-0 z-[70] h-[var(--work-mode-visual-height,100dvh)] w-screen bg-[#f7f7f7]"
           : "work-mode-mobile-shell fixed inset-0 z-[70] w-screen bg-[#f7f7f7] md:static md:z-auto md:h-full md:max-h-full md:min-h-0 md:w-full md:overflow-hidden md:bg-white/45",
     )} data-state={isClosing ? "closing" : "open"} data-work-mode-panel={variant === "workspace" ? "" : undefined} style={variant === "workspace" && visualViewportHeight ? { "--work-mode-visual-height": `${visualViewportHeight}px` } as CSSProperties : undefined} tabIndex={variant === "workspace" ? -1 : undefined}>
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/70 px-4 py-3">
+      <div className="chat-header flex shrink-0 items-center justify-between gap-3 border-b border-white/70 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           {variant === "workspace" && onExitWorkMode ? <Button aria-label="Back to email" className={cn("-ml-2", !forceMobileLayout && "md:hidden")} onClick={onExitWorkMode} size="icon" type="button" variant="ghost"><ChevronLeft className="h-5 w-5" /></Button> : null}
           {variant === "workspace" ? <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 sm:flex"><Sparkles className="h-5 w-5" /></span> : null}
@@ -5772,19 +5773,20 @@ function InboxAiHelperPanel({
             )}
           </div>
         ) : null}
-        <div ref={messagesEndRef} />
       </div>
 
       {!isNearConversationBottom ? (
         <button
-          className="absolute bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2 rounded-full border border-violet-100 bg-white/95 px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-lg"
+          aria-label="Jump to latest"
+          className="chat-jump-to-latest absolute bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-10 -translate-x-1/2 rounded-full border border-violet-100 bg-white/95 px-3 py-1.5 text-xs font-semibold text-violet-700 shadow-lg"
           onClick={() => {
             setIsNearConversationBottom(true);
-            messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+            scrollToLatestMessage();
           }}
           type="button"
         >
-          Jump to latest
+          <span>Jump to latest</span>
+          <ArrowDown className="hidden size-4" />
         </button>
       ) : null}
 
@@ -6907,12 +6909,12 @@ function InboxMessageModal({
       )}>
       <LiquidGlassCard
         borderRadius="8px"
-        className="h-full min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-white/70 bg-white/55 p-4 shadow-2xl shadow-slate-900/20 [backdrop-filter:blur(5px)] [-webkit-backdrop-filter:blur(5px)]"
+        className="email-reader-card h-full min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-white/70 bg-white/55 p-4 shadow-2xl shadow-slate-900/20 [backdrop-filter:blur(5px)] [-webkit-backdrop-filter:blur(5px)]"
         glowIntensity="none"
         shadowIntensity="xs"
       >
         <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-white/40 shadow-inner ring-1 ring-white/60">
-          <div className="flex items-start justify-between gap-4 border-b border-white/60 px-5 pb-4 pt-5">
+          <div className="email-reader-toolbar flex shrink-0 items-start justify-between gap-4 border-b border-white/60 px-5 pb-4 pt-5">
             <div className="min-w-0">
               <h3 className="mt-1 truncate text-lg font-semibold text-zinc-950">{detail?.subject || summary.subject || "(no subject)"}</h3>
               <div className="mt-2">
@@ -6974,7 +6976,7 @@ function InboxMessageModal({
               </Button>
             </div>
           </div>
-          <EmailReaderWorkspace mode={mode} onModeChange={onModeChange} workPane={workPane} readPane={<div className="h-full min-h-0 overflow-x-hidden overflow-y-auto px-5 pb-10 pt-5 [overflow-wrap:anywhere] [&_iframe]:max-w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:max-w-full">
+          <EmailReaderWorkspace mode={mode} onModeChange={onModeChange} workPane={workPane} readPane={<div className="email-reader-content h-full min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-10 pt-5 [overflow-wrap:anywhere] [&_iframe]:max-w-full [&_img]:h-auto [&_img]:max-w-full [&_table]:max-w-full">
           {isLoading ? <p className="text-sm text-zinc-500">Loading email...</p> : null}
           {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
           {detail ? <AutomationActivityPanel accountId={detail.accountId} emailId={detail.id} initialActivities={detail.automationActivities} /> : null}
@@ -7614,6 +7616,10 @@ function sanitizeEmailHtmlForDom(html: string) {
     }
   });
 
+  parsedDocument.body.querySelectorAll("img").forEach((image) => {
+    const width = responsiveEmailImageWidth(image.style.width, image.getAttribute("width"));
+    if (width) image.style.width = width;
+  });
   return parsedDocument.body.innerHTML;
 }
 

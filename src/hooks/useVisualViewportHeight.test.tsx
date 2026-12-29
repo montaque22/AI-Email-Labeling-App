@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useVisualViewportHeight } from "./useVisualViewportHeight";
 
@@ -15,6 +15,14 @@ function ViewportHeightProbe() {
 }
 
 describe("useVisualViewportHeight", () => {
+  it("leaves desktop workspace sizing to CSS when switching from mobile", () => {
+    const { result, rerender } = renderHook((enabled) => useVisualViewportHeight(enabled), { initialProps: true });
+    expect(result.current).toBe(window.innerHeight);
+    rerender(false);
+    act(() => window.dispatchEvent(new Event("resize")));
+    expect(result.current).toBeNull();
+  });
+
   it("tracks visual viewport resize events used by mobile software keyboards", () => {
     const visualViewport = new EventTarget() as EventTarget & { height: number };
     visualViewport.height = 640;

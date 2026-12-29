@@ -23,7 +23,7 @@ export function AttentionCategoryCards({ category, counts, isLoading, onSelect }
           <button
             aria-pressed={selected}
             className={cn(
-              "min-h-[118px] rounded-2xl border bg-white/65 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/85 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:min-h-36 md:p-5",
+              "category-card min-h-[118px] rounded-2xl border bg-white/65 p-4 text-left shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/85 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:min-h-36 md:p-5",
               selected ? "border-violet-400 ring-1 ring-violet-300" : "border-white/80",
             )}
             key={card.id}
@@ -37,12 +37,12 @@ export function AttentionCategoryCards({ category, counts, isLoading, onSelect }
                 card.tone === "blue" && "bg-blue-100 text-blue-600",
                 card.tone === "emerald" && "bg-emerald-100 text-emerald-600",
               )}><Icon className="h-7 w-7 sm:h-6 sm:w-6" /></span>
-              <span className="min-w-0 flex-1 sm:mt-3 sm:block">
+              <span className="category-copy min-w-0 flex-1 sm:mt-3 sm:block">
                 <span className="flex items-center justify-between gap-3">
                   <span className="text-lg font-semibold text-zinc-950">{card.label}</span>
-                  <span className="rounded-full bg-violet-100 px-3 py-1 text-xl font-semibold text-indigo-950 sm:absolute sm:right-0 sm:top-0 sm:bg-transparent sm:p-0 sm:text-3xl">{isLoading ? "–" : counts?.[card.id] ?? 0}</span>
+                  <span className="category-count rounded-full bg-violet-100 px-3 py-1 text-xl font-semibold text-indigo-950 sm:absolute sm:right-0 sm:top-0 sm:bg-transparent sm:p-0 sm:text-3xl">{isLoading ? "–" : counts?.[card.id] ?? 0}</span>
                 </span>
-                <span className="mt-1 block text-sm text-zinc-500">{card.description}</span>
+                <span className="category-description mt-1 block text-sm text-zinc-500">{card.description}</span>
               </span>
               <ChevronRight className="h-6 w-6 shrink-0 text-zinc-500 sm:absolute sm:bottom-0 sm:right-0 sm:h-5 sm:w-5" />
             </div>
